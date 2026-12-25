@@ -97,6 +97,23 @@ Earlier releases are described on their GitHub release pages.
 
   The upgrade does not bring back entries that were lost this way.
 
+- **`MODIFY UFSD,REBUILD` no longer frees the blocks of files whose inode
+  cannot be read (#453).** The scan for free blocks skipped an inode that it
+  could not read, and `REBUILD` wrote the result to the disk: the blocks of
+  that file counted as free, and a new file could overwrite them. The same
+  scan runs when the list of free blocks is used up and at the first
+  read/write mount of a disk whose list has no end mark. Now the scan stops
+  and hands out no block. `REBUILD` reports `UFSD075E ... RC=52`, the mount
+  `UFSD159W ... RC=52`, and neither writes the list of free blocks.
+
+  As long as the block stays unreadable, the scan finds no free blocks on that
+  disk. After a failed `REBUILD` or mount scan, and once the list of free blocks
+  is used up, `mkdir` and writes that need a new block get "no space" (`libufs`
+  code 44); only blocks that are freed afterwards can be used again. Reading
+  still works.
+
+  The upgrade does not repair files that already share a block.
+
 ## 1.5.3 (not yet released)
 
 A release of fixes. The disk format, the `libufs` interface and the control
